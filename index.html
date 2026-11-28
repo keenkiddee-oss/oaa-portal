@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OAA System // Student Portal</title>
+  <link rel="stylesheet" href="style.css?v=6" />
+</head>
+<body>
+
+  <header id="top-nav" style="display: none;">
+    <div class="brand"><span>OAA</span> OVER-ALL ABILITY PORTAL</div>
+    <div class="nav-links">
+      <button id="nav-lb-btn" class="active-nav" onclick="showPage('leaderboard')">Leaderboard</button>
+      <button id="nav-prof-btn" onclick="openMyProfile()">My Profile</button>
+      <button class="danger" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- 1. หน้า Login -->
+  <div id="login-view">
+    <form class="login-card" onsubmit="login(event)">
+      <div class="login-badge">SCHOOL DATABASE ACCESS</div>
+      <h2>STUDENT LOGIN</h2>
+      <p class="sub-text">รหัสนักเรียน 3 หลัก (790 - 861)</p>
+      <div id="error-msg" class="error"></div>
+
+      <label for="school-id">Student ID</label>
+      <input type="text" id="school-id" placeholder="เช่น 790" maxlength="3" required />
+
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="เริ่มต้นคือ S790" maxlength="30" required />
+
+      <button type="submit" class="primary full-btn">LOGIN</button>
+    </form>
+  </div>
+
+  <!-- 2. หน้าหลักหลัง Login -->
+  <main id="app-view" style="display: none;">
+
+    <!-- VIEW A: LEADERBOARD -->
+    <section id="leaderboard-page" class="card">
+      <div class="section-header">
+        <div>
+          <h2>SCHOOL RANKING LEADERBOARD</h2>
+          <p class="sub-text">คลิกที่รายชื่อนักเรียนเพื่อดูข้อมูลความสามารถ (Read-Only)</p>
+        </div>
+        <div id="current-user-pill" class="user-pill"></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setFilter('ovr', this)">Overall</button>
+        <button class="tab-btn" onclick="setFilter('math', this)">Math</button>
+        <button class="tab-btn" onclick="setFilter('physics', this)">Physics</button>
+        <button class="tab-btn" onclick="setFilter('chemistry', this)">Chemistry</button>
+        <button class="tab-btn" onclick="setFilter('biology', this)">Biology</button>
+        <button class="tab-btn" onclick="setFilter('computer', this)">Computer</button>
+        <button class="tab-btn" onclick="setFilter('astronomy', this)">Astronomy</button>
+        <button class="tab-btn" onclick="setFilter('english', this)">English</button>
+        <button class="tab-btn" onclick="setFilter('sport', this)">Sport</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank #</th>
+              <th>Student ID</th>
+              <th>Player Name</th>
+              <th>Tier</th>
+              <th id="elo-col-title">Overall Elo</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW B: MY PROFILE / STUDENT PREVIEW -->
+    <section id="profile-page" style="display: none;">
+      <div id="profile-layout" class="profile-grid">
+        
+        <!-- ฝั่งข้อมูลโปรไฟล์และค่าพลัง -->
+        <div class="card">
+          <div class="section-header">
+            <h3 id="profile-mode-title">MY PROFILE</h3>
+            <span id="readonly-badge" class="badge-lock" style="display: none;">READ-ONLY MODE</span>
+          </div>
+
+          
+            <div>
+              <div class="id-label">STUDENT ID: <span id="prof-id">---</span></div>
+              <h2 id="prof-name" class="player-title">---</h2>
+            </div>
+            <div class="ovr-summary">
+              <div class="id-label">OVERALL ABILITY</div>
+              <div class="ovr-number" id="prof-ovr">1000</div>
+              <div class="tier-pill" id="prof-tier">D</div>
+            </div>
+          </div>
+
+          <!-- ตั้งค่าชื่อ & รหัสผ่าน (เฉพาะเจ้าของบัญชี, คูลดาวน์ 7 วัน) -->
+          <div id="owner-settings-box" class="settings-section">
+            <div class="setting-item">
+              <label>เปลี่ยนชื่อผู้เล่น (เปลี่ยนได้ทุก 7 วัน)</label>
+              <div class="inline-form">
+                <input type="text" id="new-name-input" placeholder="ตั้งชื่อใหม่..." maxlength="30" />
+                <button type="button" id="save-name-btn" class="primary" onclick="updatePlayerName()">บันทึกชื่อ</button>
+              </div>
+              <div id="name-cooldown-msg" class="cooldown-text"></div>
+            </div>
+
+            <div class="setting-item" style="margin-top: 0.85rem;">
+              <label>เปลี่ยนรหัสผ่าน (เปลี่ยนได้ทุก 7 วัน)</label>
+              <div class="inline-form">
+                <input type="text" id="new-pass-input" placeholder="ตั้งรหัสผ่านใหม่..." maxlength="30" />
+                <button type="button" id="save-pass-btn" class="primary" onclick="updatePassword()">บันทึกรหัสผ่าน</button>
+              </div>
+              <div id="pass-cooldown-msg" class="cooldown-text"></div>
+            </div>
+            <hr class="divider" />
+          </div>
+
+          <h4>SUBJECT RATINGS</h4>
+          <div id="subject-bars" class="bars-container"></div>
+        </div>
+
+        <!-- ฝั่งกิจกรรม: โจทย์รายวัน + Competition (เฉพาะเจ้าของบัญชี) -->
+        <div id="owner-actions-col" class="actions-stack">
+          
+          <div class="card">
+            <div class="section-header">
+              <h3>DAILY CHALLENGE</h3>
+              <span class="reset-tag" id="daily-date-label">รีเฟรชทุกเช้า</span>
+            </div>
+            <p class="sub-text">ทำได้ 1 ครั้งต่อวัน (ตอบถูก <strong>+5 Elo</strong> / ตอบผิด <strong>-5 Elo</strong>)</p>
+            
+            <div class="challenge-card">
+              <div class="q-subject" id="daily-q-subject">SUBJECT: MATH</div>
+              <p id="daily-q-text" class="q-text">Loading...</p>
+              
+              <div class="inline-form" id="daily-form">
+                <input type="text" id="daily-answer" placeholder="พิมพ์คำตอบที่นี่..." />
+                <button type="button" class="primary" onclick="submitDailyChallenge()">ส่งคำตอบ</button>
+              </div>
+              <div id="daily-status" class="status-msg"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>SUBMIT COMPETITION RESULT</h3>
+            <p class="sub-text">ส่งรายการแข่งขันเพื่อรอการพิจารณาอนุมัติคะแนน</p>
+            
+            <label>รายการแข่งขัน / รายละเอียด</label>
+            <input type="text" id="comp-title" placeholder="เช่น สอวน. คณิตศาสตร์ / แข่งกีฬาภายใน" />
+
+            <div class="two-col">
+              <div>
+                <label>วิชาที่เกี่ยวข้อง</label>
+                <select id="comp-subject">
+                  <option value="math">Math</option>
+                  <option value="physics">Physics</option>
+                  <option value="chemistry">Chemistry</option>
+                  <option value="biology">Biology</option>
+                  <option value="computer">Computer</option>
+                  <option value="astronomy">Astronomy</option>
+                  <option value="english">English</option>
+                  <option value="sport">Sport</option>
+                </select>
+              </div>
+              <div>
+                <label>อันดับที่ได้รับ</label>
+                <select id="comp-place">
+                  <option value="100">อันดับที่ 1 (+100 Elo)</option>
+                  <option value="50">อันดับที่ 2 (+50 Elo)</option>
+                  <option value="25">อันดับที่ 3 (+25 Elo)</option>
+                  <option value="0">อันดับอื่นๆ (รอพิจารณา / 0)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" class="primary full-btn" style="margin-top: 0.75rem;" onclick="requestCompetition()">ส่งคำขอพิจารณา (Request)</button>
+            <div id="comp-feedback" class="status-msg"></div>
+
+            <div class="queue-box">
+              <h4>รายการคำขอรออนุมัติ (Pending Requests)</h4>
+              <div id="request-list"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
